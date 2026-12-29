@@ -130,7 +130,7 @@ struct ContentView: View {
                         }
                     }
                     .tint(neonPurple)
-                    .onChange(of: gameBoosterOn) { _, newValue in
+                    .onChange(of: gameBoosterOn) { newValue in
                         statusMessage = newValue ? "Game Booster ativado!" : "Game Booster desativado"
                     }
                 }
@@ -186,7 +186,7 @@ struct ContentView: View {
                         }
                     }
                     .tint(neonPurple)
-                    .onChange(of: focusModeOn) { _, newValue in
+                    .onChange(of: focusModeOn) { newValue in
                         statusMessage = newValue ? "Lembrete de foco ativo!" : "Lembrete desativado"
                     }
                 }
