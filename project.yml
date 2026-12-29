@@ -2,25 +2,16 @@ name: PainelFF
 options:
   bundleIdPrefix: com.exemplo
   deploymentTarget:
-    iOS: "15.0"
+    iOS: "16.0"
 targets:
   PainelFF:
     type: application
     platform: iOS
+    deploymentTarget: "16.0"
     sources:
       - path: PainelFF
-        excludes:
-          - "**/*.plist"
-    info:
-      path: PainelFF/Info.plist
-      properties:
-        UILaunchScreen:
-          UIColorName: ""
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.exemplo.painelff
-        PRODUCT_NAME: PainelFF
-        SWIFT_VERSION: "5.0"
-        CODE_SIGN_STYLE: Manual
-        CODE_SIGNING_ALLOWED: NO
-        CODE_SIGNING_REQUIRED: NO
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_CFBundleDisplayName: PainelFF
+        PRODUCT_BUNDLE_IDENTIFIER: com.exemplo.PainelFF
