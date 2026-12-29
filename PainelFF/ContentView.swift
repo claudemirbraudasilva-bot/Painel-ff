@@ -8,6 +8,60 @@ private struct ParsedCodeResult: Sendable {
     let focus: Bool?
 }
 
+private enum CodeTextProcessor {
+    static func parse(_ rawText: String) -> ParsedCodeResult {
+        let lines = rawText.components(separatedBy: .newlines)
+        var validCount = 0
+        var parsedSensi: Double?
+        var parsedBooster: Bool?
+        var parsedFocus: Bool?
+
+        for line in lines {
+            let item = line.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !item.isEmpty else { continue }
+            validCount += 1
+
+            let lower = item.lowercased()
+            if let num = Double(lower) {
+                parsedSensi = min(max(num, 50), 200)
+                continue
+            }
+
+            let separator: Character? = lower.contains("=") ? "=" : (lower.contains(":") ? ":" : nil)
+            if let sep = separator {
+                let parts = lower.split(separator: sep, maxSplits: 1).map {
+                    String($0).trimmingCharacters(in: .whitespaces)
+                }
+                if parts.count == 2 {
+                    let key = parts[0]
+                    let val = parts[1]
+                    if ["sensi", "sensibilidade", "geral"].contains(key), let num = Double(val) {
+                        parsedSensi = min(max(num, 50), 200)
+                    } else if ["booster", "gamebooster"].contains(key) {
+                        parsedBooster = ["on", "true", "1", "sim", "ativar"].contains(val)
+                    } else if ["foco", "focus", "naoperturbe"].contains(key) {
+                        parsedFocus = ["on", "true", "1", "sim", "ativar"].contains(val)
+                    }
+                }
+            }
+        }
+
+        if let docsURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+            let savedFile = docsURL
+                .appendingPathComponent("CodigosAplicados", isDirectory: true)
+                .appendingPathComponent("ultimo_codigo.txt")
+            try? rawText.write(to: savedFile, atomically: true, encoding: .utf8)
+        }
+
+        return ParsedCodeResult(
+            count: validCount,
+            sensi: parsedSensi,
+            booster: parsedBooster,
+            focus: parsedFocus
+        )
+    }
+}
+
 struct ContentView: View {
     @State private var isUnlocked = false
     @State private var passwordInput = ""
@@ -298,62 +352,10 @@ struct ContentView: View {
         if let docsURL = fm.urls(for: .documentDirectory, in: .userDomainMask).first {
             let folderURL = docsURL.appendingPathComponent("CodigosAplicados", isDirectory: true)
             try? fm.createDirectory(at: folderURL, withIntermediateDirectories: true)
-            statusMessage = fm.isWritableFileAtPath(folderURL.path)
+            statusMessage = fm.isWritableFile(atPath: folderURL.path)
                 ? "Armazenamento local pronto"
                 : "Verifique pasta do app"
         }
-    }
-
-    private static func processCodeText(_ rawText: String) -> ParsedCodeResult {
-        let lines = rawText.components(separatedBy: .newlines)
-        var validCount = 0
-        var parsedSensi: Double?
-        var parsedBooster: Bool?
-        var parsedFocus: Bool?
-
-        for line in lines {
-            let item = line.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !item.isEmpty else { continue }
-            validCount += 1
-
-            let lower = item.lowercased()
-            if let num = Double(lower) {
-                parsedSensi = min(max(num, 50), 200)
-                continue
-            }
-
-            let separator: Character? = lower.contains("=") ? "=" : (lower.contains(":") ? ":" : nil)
-            if let sep = separator {
-                let parts = lower.split(separator: sep, maxSplits: 1).map {
-                    String($0).trimmingCharacters(in: .whitespaces)
-                }
-                if parts.count == 2 {
-                    let key = parts[0]
-                    let val = parts[1]
-                    if ["sensi", "sensibilidade", "geral"].contains(key), let num = Double(val) {
-                        parsedSensi = min(max(num, 50), 200)
-                    } else if ["booster", "gamebooster"].contains(key) {
-                        parsedBooster = ["on", "true", "1", "sim", "ativar"].contains(val)
-                    } else if ["foco", "focus", "naoperturbe"].contains(key) {
-                        parsedFocus = ["on", "true", "1", "sim", "ativar"].contains(val)
-                    }
-                }
-            }
-        }
-
-        if let docsURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
-            let savedFile = docsURL
-                .appendingPathComponent("CodigosAplicados", isDirectory: true)
-                .appendingPathComponent("ultimo_codigo.txt")
-            try? rawText.write(to: savedFile, atomically: true, encoding: .utf8)
-        }
-
-        return ParsedCodeResult(
-            count: validCount,
-            sensi: parsedSensi,
-            booster: parsedBooster,
-            focus: parsedFocus
-        )
     }
 
     func applyLargeCodeInput() {
@@ -368,7 +370,7 @@ struct ContentView: View {
         statusMessage = "Processando \(lineCount(in: rawText)) linhas..."
 
         Task.detached(priority: .userInitiated) {
-            let result = Self.processCodeText(rawText)
+            let result = CodeTextProcessor.parse(rawText)
             await MainActor.run {
                 parsedCount = result.count
                 if let s = result.sensi { sensiLevel = s }
