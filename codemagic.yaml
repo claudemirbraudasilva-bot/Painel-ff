@@ -1,0 +1,26 @@
+workflows:
+  ios-ipa-workflow:
+    name: Build PainelFF IPA
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    scripts:
+      - name: Generate Xcode project with XcodeGen
+        script: |
+          xcodegen generate
+      - name: Build unsigned IPA
+        script: |
+          xcodebuild \
+            -project PainelFF.xcodeproj \
+            -scheme PainelFF \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/PainelFF.app Payload/
+          zip -r PainelFF.ipa Payload
+    artifacts:
+      - PainelFF.ipa
