@@ -50,7 +50,7 @@ struct ContentView: View {
                 .background(Color.black.opacity(0.45))
                 .cornerRadius(14)
                 .overlay(
-                    RoundedRectangle(cornerRadius(14))
+                    RoundedRectangle(cornerRadius: 14)
                         .stroke(neonPurple, lineWidth: 2)
                         .shadow(color: neonPurple, radius: 8)
                 )
@@ -130,7 +130,7 @@ struct ContentView: View {
                         }
                     }
                     .tint(neonPurple)
-                    .onChange(of: gameBoosterOn) { newValue in
+                    .onChange(of: gameBoosterOn) { _, newValue in
                         statusMessage = newValue ? "Game Booster ativado!" : "Game Booster desativado"
                     }
                 }
@@ -186,7 +186,7 @@ struct ContentView: View {
                         }
                     }
                     .tint(neonPurple)
-                    .onChange(of: focusModeOn) { newValue in
+                    .onChange(of: focusModeOn) { _, newValue in
                         statusMessage = newValue ? "Lembrete de foco ativo!" : "Lembrete desativado"
                     }
                 }
