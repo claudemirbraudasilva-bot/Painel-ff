@@ -7,9 +7,12 @@ workflows:
     scripts:
       - name: Generate Xcode project with XcodeGen
         script: |
+          set -e
+          which xcodegen || brew install xcodegen
           xcodegen generate
-      - name: Build unsigned IPA
+      - name: Build unsigned app and package IPA
         script: |
+          set -e
           xcodebuild \
             -project PainelFF.xcodeproj \
             -scheme PainelFF \
@@ -19,8 +22,11 @@ workflows:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
-          mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/PainelFF.app Payload/
-          zip -r PainelFF.ipa Payload
+
+          APP_PATH=$(find build/Build/Products/Release-iphoneos -name "*.app" -maxdepth 1 | head -n 1)
+          mkdir -p build/ipa/Payload
+          cp -R "$APP_PATH" build/ipa/Payload/
+          cd build/ipa
+          zip -r -y ../PainelFF.ipa Payload
     artifacts:
-      - PainelFF.ipa
+      - build/PainelFF.ipa
