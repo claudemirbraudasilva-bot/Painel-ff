@@ -1,6 +1,13 @@
 import SwiftUI
 import UIKit
 
+private struct ParsedCodeResult: Sendable {
+    let count: Int
+    let sensi: Double?
+    let booster: Bool?
+    let focus: Bool?
+}
+
 struct ContentView: View {
     @State private var isUnlocked = false
     @State private var passwordInput = ""
@@ -108,7 +115,6 @@ struct ContentView: View {
                             .stroke(neonPurple.opacity(0.8), lineWidth: 1)
                     )
 
-                // Espaço para colar códigos de qualquer tamanho + botão APLICAR
                 neonCard {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
@@ -170,7 +176,6 @@ struct ContentView: View {
                     }
                 }
 
-                // Botão para abrir o Free Fire
                 Button(action: openFreeFire) {
                     HStack {
                         Image(systemName: "flame.fill")
@@ -187,7 +192,6 @@ struct ContentView: View {
                     .shadow(color: neonPurple, radius: 12)
                 }
 
-                // Card Game Booster
                 neonCard {
                     Toggle(isOn: $gameBoosterOn) {
                         VStack(alignment: .leading, spacing: 4) {
@@ -205,7 +209,6 @@ struct ContentView: View {
                     }
                 }
 
-                // Card Sensibilidade (Guia / Referência)
                 neonCard {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
@@ -225,7 +228,6 @@ struct ContentView: View {
                     }
                 }
 
-                // Botão Ajustes do iPhone (Acessibilidade / Toque)
                 Button(action: openSettings) {
                     HStack {
                         Image(systemName: "gearshape.fill")
@@ -243,7 +245,6 @@ struct ContentView: View {
                     )
                 }
 
-                // Card Modo Foco
                 neonCard {
                     Toggle(isOn: $focusModeOn) {
                         VStack(alignment: .leading, spacing: 4) {
@@ -303,6 +304,58 @@ struct ContentView: View {
         }
     }
 
+    private static func processCodeText(_ rawText: String) -> ParsedCodeResult {
+        let lines = rawText.components(separatedBy: .newlines)
+        var validCount = 0
+        var parsedSensi: Double?
+        var parsedBooster: Bool?
+        var parsedFocus: Bool?
+
+        for line in lines {
+            let item = line.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !item.isEmpty else { continue }
+            validCount += 1
+
+            let lower = item.lowercased()
+            if let num = Double(lower) {
+                parsedSensi = min(max(num, 50), 200)
+                continue
+            }
+
+            let separator: Character? = lower.contains("=") ? "=" : (lower.contains(":") ? ":" : nil)
+            if let sep = separator {
+                let parts = lower.split(separator: sep, maxSplits: 1).map {
+                    String($0).trimmingCharacters(in: .whitespaces)
+                }
+                if parts.count == 2 {
+                    let key = parts[0]
+                    let val = parts[1]
+                    if ["sensi", "sensibilidade", "geral"].contains(key), let num = Double(val) {
+                        parsedSensi = min(max(num, 50), 200)
+                    } else if ["booster", "gamebooster"].contains(key) {
+                        parsedBooster = ["on", "true", "1", "sim", "ativar"].contains(val)
+                    } else if ["foco", "focus", "naoperturbe"].contains(key) {
+                        parsedFocus = ["on", "true", "1", "sim", "ativar"].contains(val)
+                    }
+                }
+            }
+        }
+
+        if let docsURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+            let savedFile = docsURL
+                .appendingPathComponent("CodigosAplicados", isDirectory: true)
+                .appendingPathComponent("ultimo_codigo.txt")
+            try? rawText.write(to: savedFile, atomically: true, encoding: .utf8)
+        }
+
+        return ParsedCodeResult(
+            count: validCount,
+            sensi: parsedSensi,
+            booster: parsedBooster,
+            focus: parsedFocus
+        )
+    }
+
     func applyLargeCodeInput() {
         let rawText = codeInput
         let trimmed = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -315,57 +368,14 @@ struct ContentView: View {
         statusMessage = "Processando \(lineCount(in: rawText)) linhas..."
 
         Task.detached(priority: .userInitiated) {
-            let lines = rawText.components(separatedBy: .newlines)
-            var validEntries: [String] = []
-            var newSensi: Double?
-            var newBooster: Bool?
-            var newFocus: Bool?
-
-            for line in lines {
-                let item = line.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard !item.isEmpty else { continue }
-                validEntries.append(item)
-
-                let lower = item.lowercased()
-                if let num = Double(lower) {
-                    newSensi = min(max(num, 50), 200)
-                    continue
-                }
-
-                let separator: Character? = lower.contains("=") ? "=" : (lower.contains(":") ? ":" : nil)
-                if let sep = separator {
-                    let parts = lower.split(separator: sep, maxSplits: 1).map {
-                        String($0).trimmingCharacters(in: .whitespaces)
-                    }
-                    if parts.count == 2 {
-                        let key = parts[0]
-                        let val = parts[1]
-                        if ["sensi", "sensibilidade", "geral"].contains(key), let num = Double(val) {
-                            newSensi = min(max(num, 50), 200)
-                        } else if ["booster", "gamebooster"].contains(key) {
-                            newBooster = ["on", "true", "1", "sim", "ativar"].contains(val)
-                        } else if ["foco", "focus", "naoperturbe"].contains(key) {
-                            newFocus = ["on", "true", "1", "sim", "ativar"].contains(val)
-                        }
-                    }
-                }
-            }
-
-            if let docsURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
-                let savedFile = docsURL
-                    .appendingPathComponent("CodigosAplicados", isDirectory: true)
-                    .appendingPathComponent("ultimo_codigo.txt")
-                try? rawText.write(to: savedFile, atomically: true, encoding: .utf8)
-            }
-
-            let count = validEntries.count
+            let result = Self.processCodeText(rawText)
             await MainActor.run {
-                parsedCount = count
-                if let s = newSensi { sensiLevel = s }
-                if let b = newBooster { gameBoosterOn = b }
-                if let f = newFocus { focusModeOn = f }
+                parsedCount = result.count
+                if let s = result.sensi { sensiLevel = s }
+                if let b = result.booster { gameBoosterOn = b }
+                if let f = result.focus { focusModeOn = f }
                 isApplying = false
-                statusMessage = "Aplicado com sucesso: \(count) linhas lidas."
+                statusMessage = "Aplicado com sucesso: \(result.count) linhas lidas."
             }
         }
     }
