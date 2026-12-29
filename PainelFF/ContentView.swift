@@ -130,7 +130,7 @@ struct ContentView: View {
                         }
                     }
                     .tint(neonPurple)
-                    .onChange(of: gameBoosterOn) { newValue in
+                    .applyGameBoosterChange(value: gameBoosterOn) { newValue in
                         statusMessage = newValue ? "Game Booster ativado!" : "Game Booster desativado"
                     }
                 }
@@ -186,7 +186,7 @@ struct ContentView: View {
                         }
                     }
                     .tint(neonPurple)
-                    .onChange(of: focusModeOn) { newValue in
+                    .applyFocusModeChange(value: focusModeOn) { newValue in
                         statusMessage = newValue ? "Lembrete de foco ativo!" : "Lembrete desativado"
                     }
                 }
@@ -241,5 +241,29 @@ struct ContentView: View {
     func openSettings() {
         guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
         UIApplication.shared.open(url)
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func applyGameBoosterChange(value: Bool, action: @escaping (Bool) -> Void) -> some View {
+        if #available(iOS 17.0, *) {
+            self.onChange(of: value) { _, newValue in
+                action(newValue)
+            }
+        } else {
+            self.onChange(of: value, perform: action)
+        }
+    }
+
+    @ViewBuilder
+    func applyFocusModeChange(value: Bool, action: @escaping (Bool) -> Void) -> some View {
+        if #available(iOS 17.0, *) {
+            self.onChange(of: value) { _, newValue in
+                action(newValue)
+            }
+        } else {
+            self.onChange(of: value, perform: action)
+        }
     }
 }
